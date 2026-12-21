@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scout’s Clipboard | Beat Rav’s Team</title>
+<style>
+:root{color-scheme:light;--navy:#221746;--paper:#fffbf0;--faded:#5e5278;--lime:#dfff88;--stroke:#887ca2;--violet:#6933ad}
+*{box-sizing:border-box}
+body{margin:0;color:var(--navy);background:var(--paper);font:1rem/1.5 system-ui,sans-serif}
+a{color:inherit;text-underline-offset:.2em}.wrapper{width:min(75rem,100%);margin:auto;padding:1rem clamp(1rem,4vw,3rem)}
+.mast{background:var(--navy);color:var(--paper);border-bottom:9px solid var(--lime)}
+.mast .wrapper{display:grid;grid-template-columns:minmax(0,1fr) 11rem;gap:1rem;align-items:center;padding-bottom:2rem}
+.mast a{grid-column:1/-1;justify-self:start}
+.eyebrow,.label{font:700 .78rem/1.4 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+.eyebrow{color:var(--lime)}
+h1,h2,h3,p{margin:0}h1{font:900 clamp(2.4rem,7vw,6rem)/.95 Georgia,serif;letter-spacing:-.07em;margin:.3em 0 .22em}
+h2{font:900 clamp(1.7rem,4vw,2.65rem)/1 Georgia,serif;letter-spacing:-.04em}
+h3{font-size:1rem}.mast p{max-width:38rem}
+.court{width:100%;color:var(--lime)}
+.layout{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start;gap:clamp(1rem,4vw,3rem);margin:1.6rem auto}
+section>p{margin:.65rem 0 1.1rem}
+section>header{display:flex;flex-wrap:wrap;gap:.5rem;align-items:baseline;justify-content:space-between}
+section .label{background:var(--lime);border:1px solid var(--navy);padding:.22rem .42rem}
+.slots{border-top:1px solid var(--stroke)}
+label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-items:center;gap:.5rem;border-bottom:1px solid var(--stroke);padding:.55rem 0}
+label b{display:block;font-size:.79rem}
+select,button{font:inherit;border:1px solid var(--navy);border-radius:.25rem;min-height:44px;color:var(--navy);background:#fff;padding:.45rem .5rem}
+select{width:100%;min-width:0}
+button{padding-inline:1rem;background:var(--navy);color:var(--paper);font-weight:800;margin-top:1rem;cursor:pointer}
+:focus-visible{outline:3px solid var(--violet);outline-offset:4px}.mast :focus-visible{outline-color:var(--lime)}
+#report{background:#f1eaf8;padding:1.2rem;border:1px solid var(--stroke);border-radius:.25rem}
+article{border-top:1px dashed var(--stroke);padding:.7rem 0 .25rem}
+article ul,.answer{list-style:none;padding:0;margin:.4rem 0;display:grid;gap:.35rem}
+article li{display:grid;grid-template-columns:1.8rem minmax(0,1fr) auto auto;gap:.28rem;align-items:baseline;line-height:1.2;padding:.35rem 0}
+article li>span:first-child{font:700 .75rem/1 ui-monospace,monospace}
+article strong{overflow-wrap:anywhere}
+small,.swap{font-size:.72rem;padding:.2em .38em;border:1px solid currentColor;border-radius:.2rem;white-space:nowrap}
+.match{background:var(--lime);color:#273100}.miss,.swap,.quiet{color:var(--faded)}
+.notice{border-left:4px solid #a6284e;padding:.4rem .8rem;margin:.8rem 0;font-weight:800}
+footer{border-top:1px solid var(--stroke);padding-top:.8rem;color:var(--faded);font-size:.9rem}
+@media(max-width:690px){.mast .wrapper{grid-template-columns:1fr 5rem}.layout{grid-template-columns:1fr}}
+@media(max-width:375px){article li{grid-template-columns:1.7rem minmax(0,1fr) auto}.swap{grid-column:2;justify-self:start}.mast .wrapper{grid-template-columns:1fr}.court{display:none}}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrapper">
+<a href="#lineup">Skip to lineup</a>
+<div><span class="eyebrow">Beat Rav’s Team · scouting version</span><h1>Scout’s Clipboard</h1><p>Five guesses to find Rav’s five. Keep a match, swap a miss, and see exactly what changed between lineups.</p></div>
+<svg class="court" viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+<rect x="3" y="3" width="154" height="104" rx="3"/><path d="M80 3v104M3 30h35v50H3m154-50h-35v50h35"/>
+<circle cx="80" cy="55" r="15"/><circle cx="18" cy="55" r="5"/><circle cx="142" cy="55" r="5"/><path d="M3 14c63 0 63 82 0 82m154-82c-63 0-63 82 0 82"/>
+</svg></div></header>
+<main class="wrapper">
+$status
+<div class="layout">
+$lineup
+<section id="report" aria-labelledby="report-title"><h2 id="report-title">Scout report</h2><p>Newest first. A match means the right player at that position.</p>$reports</section>
+</div>
+<footer>Local Python prototype. Uses the original game roster; no player images or external services.</footer>
+</main></body></html>
