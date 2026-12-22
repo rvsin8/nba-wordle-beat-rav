@@ -1,5 +1,7 @@
 # Beat Rav
 
+**[Play Beat Rav](https://beat-rav.rvsin8.chatgpt.site)** · Anyone with the link can play. No sign-in required.
+
 Pick five different NBA players, one per position. Each miss narrows the next search by draft year. A correct player stays on the court. Solve all five in five guesses.
 
 - **Daily** uses the New York calendar date when the game opens. Reload the page for the next day’s challenge.
