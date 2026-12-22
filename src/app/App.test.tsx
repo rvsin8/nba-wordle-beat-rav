@@ -19,6 +19,23 @@ function startClassic() {
 const correct = classicTeam();
 describe('playable lineup', () => {
   beforeEach(() => localStorage.clear());
+  it('opens the first empty position and enables submission only for a full lineup', () => {
+    startClassic();
+    pick('SG','Michael Jordan');
+    for (const player of correct.filter(p => p.position !== 'SG')) {
+      expect(screen.queryByRole('button',{name:'Submit lineup'})).toBeNull();
+      fireEvent.click(btn('Pick a player'));
+      const search = screen.getByRole('searchbox',{name:`Search ${player.position} players`});
+      fireEvent.change(search,{target:{value:player.name}});
+      fireEvent.keyDown(search,{key:'Enter'});
+    }
+    fireEvent.click(btn('Submit lineup'));
+    expect(screen.getByText('You found all five in 1 guess.')).toBeVisible();
+    const history = screen.getByText('Guess history');
+    fireEvent.click(history);
+    fireEvent.click(screen.getByText('5 / 5 correct'));
+    expect(screen.getByText('Stephen Curry (2009)')).toBeVisible();
+  });
   it('prevents duplicate picks across positions and permits editing', () => {
     startClassic();
     pick('PF','Anthony Davis');

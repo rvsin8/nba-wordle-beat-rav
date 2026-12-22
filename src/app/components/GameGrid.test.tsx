@@ -23,8 +23,20 @@ describe('accessible team court', () => {
       attempts={[first]} onTileClick={vi.fn()}/><History attempts={[first]} target={team}/></>);
     expect(screen.getByRole('button',{ name: 'Court PG, Stephen Curry, locked' })).toBeDisabled();
     expect(screen.getByRole('button',{ name: 'Court SG, Choose player' })).toBeEnabled();
-    expect(screen.getByText('Before 1996')).toBeInTheDocument();
+    expect(screen.getAllByText('Before 1996')).toHaveLength(2);
     expect(screen.getByText('4 / 5 correct')).toBeInTheDocument();
+  });
+  it('uses distinct art for open, picked and locked positions', () => {
+    const click = vi.fn();
+    const {rerender} = render(<GameGrid {...base} onTileClick={click}/>);
+    const slots = () => screen.getAllByRole('button').map(b => b.querySelector('img')?.getAttribute('src'));
+    const open = slots();
+    rerender(<GameGrid {...base} currentAttempt={team} onTileClick={click}/>);
+    const picked = slots();
+    rerender(<GameGrid {...base} currentAttempt={team} attempts={[team]} done onTileClick={click}/>);
+    const art = [...open, ...picked, ...slots()];
+    expect(art.every(Boolean)).toBe(true);
+    expect(new Set(art).size).toBe(15);
   });
   it('prevents editing during reveal', () => {
     render(<GameGrid {...base} isRevealing onTileClick={vi.fn()}/>);

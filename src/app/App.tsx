@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowRight, CalendarDays, Check, ChevronRight, CircleHelp, LockKeyhole, Shuffle, X } from 'lucide-react';
+import { ArrowRight, Check, CircleHelp, X } from 'lucide-react';
 import {
-  candidates, classicTeam, clueText, compare, dailyTeam, easternDay, isLegal, LIMIT,
+  candidates, classicTeam, compare, dailyTeam, easternDay, isLegal, LIMIT,
   POSITIONS, practiceTeam, readRound, saveRound, victory, type Mode, type Player,
 } from './engine';
 import { keepCorrectPlayers } from './utils/lineup';
 import { GameGrid, History } from './components/GameGrid';
 import { PlayerSelectionModal } from './components/PlayerSelectionModal';
 import { ResultBanner } from './components/ResultBanner';
-import { HiddenTeamReveal } from './components/HiddenTeamReveal';
+import brand from '../assets/lineup/brand.webp';
 
 const names = {daily:'Daily', classic:'Rav’s five', practice:'Practice'};
-const roles = ['Point guard','Shooting guard','Small forward','Power forward','Center'];
 const newSeed = () => Math.floor(Math.random() * 4294967296);
 function practiceSeed() {
   try {
@@ -24,7 +23,7 @@ function practiceSeed() {
 
 function Instructions() {
   return <Dialog.Root>
-    <Dialog.Trigger className="help" aria-label="How to play"><CircleHelp size={19}/><span>How to play</span></Dialog.Trigger>
+    <Dialog.Trigger className="help" aria-label="How to play"><CircleHelp aria-hidden="true"/></Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="overlay"/>
       <Dialog.Content className="dialog rules">
@@ -34,8 +33,8 @@ function Instructions() {
         </div>
         <Dialog.Description>Find all five hidden players in five guesses.</Dialog.Description>
         <ol>
-          <li>Tap a court spot or position. Pick five different players and submit the lineup together.</li>
-          <li>Correct picks lock in. Each miss tells you whether the target was drafted before, after or in the same year as your pick.</li>
+          <li>Tap a blue silhouette or choose “Pick a player”. Pick five different players and submit the lineup together.</li>
+          <li>Correct picks turn orange and lock in. Each miss tells you whether the target was drafted before, after or in the same year as your pick.</li>
           <li>Only possible picks remain in the list. Try a year near the middle to narrow the field faster.</li>
         </ol>
         <p><b>Daily</b> gives everyone the same team. A new lineup arrives at midnight in New York. Reload to start a new day.</p>
@@ -45,6 +44,18 @@ function Instructions() {
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>;
+}
+
+export function Header({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
+  return <header>
+    <img className="brand" src={brand} alt="Beat Rav" width="304" height="54"/>
+    <nav aria-label="Game mode">
+      {(Object.keys(names) as Mode[]).map(m =>
+        <button key={m} aria-pressed={mode === m} onClick={() => onMode(m)}>{names[m]}</button>
+      )}
+    </nav>
+    <Instructions/>
+  </header>;
 }
 
 export default function App() {
@@ -62,31 +73,15 @@ export default function App() {
     try { localStorage.setItem('beat-rav:seed',String(seed)); } catch {}
   }, [seed]);
   return <>
-    <header>
-      <div className="topbar">
-        <div className="brand" aria-label="Beat Rav">
-          <svg width="49" height="38" viewBox="0 0 49 38" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6">
-            <path d="M3 11h16M0 19h18M6 27h12" strokeWidth="3.5"/>
-            <g transform="rotate(28 29 19)">
-              <circle cx="29" cy="19" r="17" fill="#ff6028"/>
-              <path d="M12 19h34M29 2v34M18 6Q33 19 18 32M40 6Q25 19 40 32"/>
-            </g>
-          </svg>BEAT RAV
-        </div>
-        <nav aria-label="Game mode">{(Object.keys(names) as Mode[]).map(m =>
-          <button key={m} aria-pressed={mode === m} onClick={() => {
-            if (m === 'daily') setDay(easternDay());
-            setMode(m);
-          }}>{names[m]}</button>
-        )}</nav>
-        <Instructions/>
-      </div>
-    </header>
+    <Header mode={mode} onMode={next => {
+      if (next === 'daily') setDay(easternDay());
+      setMode(next);
+    }}/>
     <Game key={gameKey} storageKey={key} mode={mode} day={day} seed={seed} onNext={startPractice}/>
   </>;
 }
 
-function Game({ mode, day, seed, storageKey, onNext }: {
+export function Game({ mode, day, seed, storageKey, onNext }: {
   mode: Mode; day: string; seed: number; storageKey: string; onNext: () => void;
 }) {
   const [target] = useState(() => mode === 'classic' ? classicTeam() :
@@ -103,9 +98,6 @@ function Game({ mode, day, seed, storageKey, onNext }: {
   const hits = last?.filter((p,i) => compare(p,target[i]) === 'correct').length || 0;
   const number = Math.min(history.length + (done ? 0 : 1), LIMIT);
   const locked = (i:number) => last && compare(last[i],target[i]) === 'correct';
-  const date = new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', {
-    weekday:'short', month:'short', day:'numeric', timeZone:'UTC',
-  });
   const label = mode === 'daily' ? 'Daily · ' + day : names[mode];
 
   useEffect(() => () => { if (timer.current !== null) clearTimeout(timer.current); }, []);
@@ -141,56 +133,24 @@ function Game({ mode, day, seed, storageKey, onNext }: {
   }
 
   return <main>
-    <div className="intro">
-      <div>
-        <h1>{done ? (won ? <>You beat <em>Rav!</em></> : <>Rav <em>wins.</em></>) :
-          <>Find the <em>starting five</em></>}</h1>
-        <p>{done ? (won ? `You found all five in ${history.length} ${history.length === 1 ? 'guess' : 'guesses'}.` :
-          `You found ${hits} of 5. Here’s the hidden lineup.`) :
-          'Five guesses. Use NBA draft years to narrow your picks.'}</p>
-      </div>
-      <div className="date">{mode === 'daily' ? <><CalendarDays size={17}/>{date}</> :
-        mode === 'classic' ? 'Rav’s original lineup' : <><Shuffle size={17}/>Practice</>}</div>
+    <div className="intro" role="status" aria-live="polite" aria-atomic="true">
+      <h1>{done ? (won ? 'You beat Rav!' : 'Rav wins.') : 'Starting five'}</h1>
+      {done ? <p>{won ? `You found all five in ${history.length} ${history.length === 1 ? 'guess' : 'guesses'}.` :
+        `You found ${hits} of 5. Here’s the hidden lineup.`}</p> :
+        <p className="progress">
+          <span>Guess {number} of {LIMIT}</span>
+          <span aria-hidden="true">·</span>
+          <span>{hits} locked</span>
+        </p>}
     </div>
-
-    <div className="board">
-      <GameGrid currentAttempt={done ? target : picks} attempts={history} hiddenTeam={target}
-        done={done} isRevealing={revealing} onTileClick={choose}/>
-      <section className="sheet" aria-label="Lineup">
-        <div className="score" role="status" aria-live="polite">
-          <h2>{done ? 'Hidden lineup' : `Guess ${number} of ${LIMIT}`}</h2>
-          <span>{done || last ? <><LockKeyhole size={15}/>{hits} of 5 found</> : `${count} of 5 picked`}</span>
-        </div>
-        {done && last ? <>
-          <HiddenTeamReveal hiddenTeam={target} last={last}/>
-          <ResultBanner won={won} attempts={history} target={target} label={label} onNext={onNext}/>
-        </> : <>
-          <div className={`lineup ${revealing ? 'reveal' : ''}`}>
-            {POSITIONS.map((pos,i) => {
-              const p = picks[i];
-              const solved = locked(i);
-              const hint = last && !solved ? clueText(last[i],target[i]) : null;
-              const left = candidates(i,history,target).length;
-              return <button type="button" key={pos} className={`line ${solved ? 'locked' : ''}`}
-                disabled={revealing || !!solved} onClick={() => choose(i)}>
-                <b className="pos">{pos}</b>
-                <span className="pick">
-                  {p ? p.name : roles[i]}
-                  {p && <small>{p.year} draft</small>}
-                  {!p && hint && <small className="hint">{hint} · {left} left</small>}
-                </span>
-                {solved ? <span className="lock-note"><Check size={18}/> Locked</span> :
-                  <span className="pick-action">{p ? 'Edit' : 'Pick'}<ChevronRight size={16}/></span>}
-              </button>;
-            })}
-          </div>
-          <button className="action" disabled={revealing || count !== 5} onClick={submit}>
-            {revealing ? 'Checking…' : count === 5 ? 'Submit lineup' : `Pick ${5-count} more ${count === 4 ? 'player' : 'players'}`}
-            <ArrowRight size={21}/>
-          </button>
-        </>}
-      </section>
-    </div>
+    <GameGrid currentAttempt={done ? target : picks} attempts={history} hiddenTeam={target}
+      done={done} isRevealing={revealing} onTileClick={choose}/>
+    {done ? <ResultBanner won={won} attempts={history} target={target} label={label} onNext={onNext}/> :
+      <button className="action" disabled={revealing}
+        onClick={count === POSITIONS.length ? submit : () => choose(picks.indexOf(null))}>
+        {revealing ? 'Checking…' : count === POSITIONS.length ? 'Submit lineup' : 'Pick a player'}
+        <ArrowRight aria-hidden="true"/>
+      </button>}
     <History attempts={history} target={target}/>
     {selecting !== null && <PlayerSelectionModal position={POSITIONS[selecting]}
       availablePlayers={candidates(selecting,history,target)} picks={picks} onSelect={pick}
