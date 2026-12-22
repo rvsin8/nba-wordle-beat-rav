@@ -34,7 +34,7 @@ function Instructions() {
         <Dialog.Description>Find all five hidden players in five guesses.</Dialog.Description>
         <ol>
           <li>Tap a blue silhouette or choose “Pick a player”. Pick five different players and submit the lineup together.</li>
-          <li>Correct picks turn orange and lock in. Each miss tells you whether the target was drafted before, after or in the same year as your pick.</li>
+          <li>Correct picks turn red and lock in. Each miss tells you whether the target was drafted before, after or in the same year as your pick.</li>
           <li>Only possible picks remain in the list. Try a year near the middle to narrow the field faster.</li>
         </ol>
         <p><b>Daily</b> gives everyone the same team. A new lineup arrives at midnight in New York. Reload to start a new day.</p>
@@ -134,10 +134,10 @@ export function Game({ mode, day, seed, storageKey, onNext }: {
 
   return <main>
     <div className="intro" role="status" aria-live="polite" aria-atomic="true">
-      <h1>{done ? (won ? 'You beat Rav!' : 'Rav wins.') : 'Starting five'}</h1>
+      <h1>{done ? (won ? <>You beat <em>Rav!</em></> : <>Rav <em>wins.</em></>) : <>Starting <em>five</em></>}</h1>
       {done ? <p>{won ? `You found all five in ${history.length} ${history.length === 1 ? 'guess' : 'guesses'}.` :
         `You found ${hits} of 5. Here’s the hidden lineup.`}</p> :
-        <p className="progress">
+        <p className={hits ? 'progress has-locks' : 'progress'}>
           <span>Guess {number} of {LIMIT}</span>
           <span aria-hidden="true">·</span>
           <span>{hits} locked</span>

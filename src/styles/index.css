@@ -1,27 +1,41 @@
 @import './fonts.css';
 
 :root {
-  --ice: #ecf3fe;
-  --ink: #030b37;
-  --blue: #012bf8;
-  --edge: #c9d7f1;
+  /* The interface and the lossless pixel sprites use colors sampled from the same reference. */
+  --canvas: #000000;
+  --surface: #080D17;
+  --panel: #121E33;
+  --edge: #223762;
+  --steel: #4A74B1;
+  --mist: #97C1F5;
+  --ice: #D6F5FA;
+  --type: #FFF9E9;
+  --crimson: #C71833;
+  --red: #F62B29;
+  --flame: #FF4F2B;
+  --gold: #FFD598;
   --unit: min(1vw, max(9.5px, 1.405svh), 16px);
   --display: Outfit, Inter, sans-serif;
   font-family: Inter, Arial, sans-serif;
-  color: var(--ink);
-  background: var(--ice);
+  color: var(--type);
+  background: var(--canvas);
+  color-scheme: dark;
+  accent-color: var(--flame);
+  scrollbar-color: var(--steel) var(--surface);
   font-synthesis: none;
   font-optical-sizing: none;
   -webkit-text-size-adjust: 100%;
 }
 * { box-sizing: border-box }
+::selection { background: var(--mist); color: var(--canvas) }
+input, textarea { caret-color: var(--gold) }
 body, h1, h2, p { margin: 0 }
 button, input, textarea { color: inherit; font: inherit; letter-spacing: inherit }
 button { padding: 0; border: none; background: none; touch-action: manipulation }
 button:enabled, summary { cursor: pointer }
 button:disabled { opacity: 1; -webkit-text-fill-color: currentColor }
 button, summary { -webkit-tap-highlight-color: transparent }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 6px }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 6px }
 svg { flex: none }
 header, nav, .help, .progress, .detail, .action, .copy, summary, .search,
 .list-head, .player-option, .dialog-head, .icon-btn {
@@ -44,13 +58,13 @@ nav button {
   min-height: 44px;
   white-space: nowrap;
 }
-nav button[aria-pressed=true] { font-weight: 820 }
+nav button[aria-pressed=true] { font-weight: 820; color: var(--flame) }
 nav button[aria-pressed=true]::after {
   content: "";
   position: absolute;
   inset: calc(50% + .96em) 0 auto;
   height: .21em;
-  background: var(--blue);
+  background: var(--red);
 }
 .help { justify-content: center; min-width: 44px; min-height: 44px; margin-inline: -5px }
 .help svg { width: max(26px, 2.5 * var(--unit)); height: auto; stroke-width: 2 }
@@ -63,6 +77,7 @@ h1 {
   font-variant-ligatures: none;
   transform: translateY(-.026em);
 }
+h1 em { color: var(--red); font-style: normal }
 .intro p {
   margin-top: calc(.56 * var(--unit));
   font-size: max(19px, 2.42 * var(--unit));
@@ -73,7 +88,9 @@ h1 {
   text-wrap: balance;
 }
 .progress { justify-content: center; gap: .92em }
-.progress [aria-hidden] { font-weight: 900 }
+.progress [aria-hidden] { color: var(--steel); font-weight: 900 }
+.progress span:last-child { color: var(--mist) }
+.progress.has-locks span:last-child { color: var(--flame) }
 .court {
   position: relative;
   display: grid;
@@ -88,11 +105,11 @@ h1 {
   left: -4.5%;
   right: -4.5%;
   height: max(2px, .26 * var(--unit));
-  background: var(--blue);
+  background: var(--crimson);
 }
 .spot { display: flex; flex-direction: column; align-items: stretch }
 .sprite { display: block; height: calc(29.6 * var(--unit)); position: relative }
-.sprite.grounded::before {
+.sprite::before {
   content: "";
   position: absolute;
   left: 13%;
@@ -100,7 +117,7 @@ h1 {
   width: 74%;
   height: 2.9%;
   border-radius: 50%;
-  background: #a6beff;
+  background: var(--edge);
 }
 .sprite img { position: relative; height: 100%; width: 100%; object-fit: contain; display: block }
 .sprite b { display: none }
@@ -119,12 +136,14 @@ h1 {
   margin-bottom: .12em;
   letter-spacing: -.02em;
 }
+.spot[data-locked] .detail { color: var(--flame) }
+.spot[data-locked] .sprite::before { background: var(--crimson) }
 .player-name { text-wrap: balance; overflow-wrap: anywhere; min-width: 0 }
-.detail { justify-content: center; gap: .2em; white-space: nowrap }
+.detail { color: var(--mist); justify-content: center; gap: .2em; white-space: nowrap }
 .detail svg { width: 1em; height: 1em }
 .action {
-  background: var(--blue);
-  color: white;
+  background: var(--flame);
+  color: var(--canvas);
   min-height: max(52px, 5.24 * var(--unit));
   min-width: calc(28.9 * var(--unit));
   border-radius: max(10px, .8 * var(--unit));
@@ -137,12 +156,12 @@ h1 {
   margin-inline: auto;
 }
 .action svg { width: 1.12em; height: 1.12em; stroke-width: 2.25 }
-.action:disabled { background: #3d5bcb }
+.action:disabled { background: var(--edge); color: var(--ice) }
 .results { display: flex; justify-content: center; align-items: center; gap: 24px; flex-wrap: wrap }
 .results .action { margin: 0 }
 .copy { min-height: 44px; font-size: max(17px, 1.5 * var(--unit)); gap: .4em; font-weight: 650 }
 .copy svg { width: 1em; height: 1em }
-.results textarea { width: min(300px,90%); height: 5.5em; padding: 7px; border: 1px solid var(--edge) }
+.results textarea { background: var(--panel); color: var(--type); width: min(300px,90%); height: 5.5em; padding: 7px; border: 1px solid var(--edge) }
 .history { width: min(94%, 670px); margin: calc(1.15 * var(--unit)) auto 0; text-align: left }
 summary {
   list-style: none;
@@ -157,18 +176,19 @@ details[open] > summary svg { transform: rotate(180deg) }
 .history > summary { font-size: max(17px, 1.7 * var(--unit)); justify-content: center }
 .history > p { margin: 12px auto; text-align: center; text-wrap: balance; line-height: 1.5 }
 .history details { border-top: 1px solid var(--edge); padding: 5px 8px }
-.history summary span { margin-left: auto; color: var(--blue) }
+.history summary span { margin-left: auto; color: var(--mist) }
 .history-pick { display: grid; grid-template-columns: 2.2em 1fr auto; gap: .35em; padding: 10px 0; align-items: center }
-.correct { color: var(--blue) }
+.correct { color: var(--flame) }
 
 /* The picker keeps the search field and selected-player actions in view while the roster scrolls. */
 .overlay, .dialog { position: fixed; z-index: 2 }
-.overlay { inset: 0; background: rgb(3 11 55 / 45%) }
+.overlay { inset: 0; background: var(--canvas) }
 .dialog {
   left: 50%;
   top: 50%;
   transform: translate(-50%,-50%);
-  background: var(--ice);
+  background: var(--surface);
+  border: 1px solid var(--edge);
   width: min(540px, 94vw);
   max-height: 90dvh;
   border-radius: 20px;
@@ -182,14 +202,18 @@ h2 { font: 850 36px/1.2 var(--display); letter-spacing: -.013em }
 .icon-btn { justify-content: center; height: 44px; width: 44px; border-radius: 50%; margin-right: -6px }
 .dialog p, .dialog li { margin-block: .6em; line-height: 1.45; letter-spacing: -.015em }
 .rules ol { padding-left: 1.4em }
-.rules li::marker { color: var(--blue); font-weight: 750 }
+.rules li::marker { color: var(--flame); font-weight: 750 }
 .rules .action { font-size: 20px; margin-top: 20px; min-width: 160px; min-height: 48px }
 .picker { display: flex; flex-direction: column; max-height: min(770px, 90dvh) }
-.search { padding: 0 14px; margin-top: 6px; background: white; border: 1px solid var(--edge); border-radius: 10px; gap: 10px }
-.search:focus-within { outline: 2px solid var(--blue) }
+.search { padding: 0 14px; margin-top: 6px; background: var(--panel); border: 1px solid var(--steel); border-radius: 10px; gap: 10px }
+.search:focus-within { outline: 2px solid var(--gold) }
 .search input { padding: 0; height: 48px; width: 100%; background: none; border: none; outline: none; min-width: 0; font-size: 16px }
-.search input::placeholder { color: #47537a }
-.list-head { padding: 19px 8px 10px; font-size: 15px; font-weight: 660; color: #364674 }
+.search input::-webkit-search-cancel-button {
+  appearance: none; width: 1.1em; height: 1.1em; cursor: pointer;
+  background: var(--ice); clip-path: polygon(12% 2%,50% 40%,88% 2%,98% 12%,60% 50%,98% 88%,88% 98%,50% 60%,12% 98%,2% 88%,40% 50%,2% 12%);
+}
+.search input::placeholder { color: var(--mist); opacity: 1 }
+.list-head { padding: 19px 8px 10px; font-size: 15px; font-weight: 660; color: var(--mist) }
 .players { overflow-y: auto; overscroll-behavior: contain; min-height: 60px; border-top: 1px solid var(--edge) }
 .player-option {
   width: 100%;
@@ -203,16 +227,15 @@ h2 { font: 850 36px/1.2 var(--display); letter-spacing: -.013em }
   letter-spacing: -.02em;
 }
 .player-option:focus-visible { outline-offset: -3px }
-.player-option[aria-pressed=true] { color: var(--blue) }
-.player-option:disabled { color: #55648a }
+.player-option[aria-pressed=true] { color: var(--gold) }
+.player-option:disabled { color: var(--mist); text-decoration: line-through }
 .draft-year { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 510 }
-.clear { padding: 12px 8px; font-weight: 680; color: var(--blue); margin: 10px 0 -8px }
+.clear { padding: 12px 8px; font-weight: 680; color: var(--flame); margin: 10px 0 -8px }
 .empty { text-align: center }
 @media (hover: hover) {
-  .spot:enabled:hover, nav button:hover, .help:hover, summary:hover, .copy:hover { color: var(--blue) }
-  .spot:enabled:hover img { filter: saturate(1.35) }
-  .action:enabled:hover { background: #001dc2 }
-  .player-option:enabled:hover, .icon-btn:hover { background: #dbe7ff }
+  .spot:enabled:hover, nav button:hover, .help:hover, summary:hover, .copy:hover { color: var(--flame) }
+  .action:enabled:hover { background: var(--gold) }
+  .player-option:enabled:hover, .icon-btn:hover { background: var(--panel) }
   .clear:hover { text-decoration: underline }
 }
 @media (min-width: 721px) and (max-height: 810px) {
@@ -255,12 +278,12 @@ h2 { font: 850 36px/1.2 var(--display); letter-spacing: -.013em }
   .spot { border-bottom: 1px solid var(--edge) }
   .sprite { position: absolute; top: 0; width: 20%; height: var(--mobile-art); left: var(--offset) }
   .sprite b { display: block; font: 850 20px/1 var(--display); padding-top: 9px }
-  .spot:focus-visible .sprite { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px }
+  .spot:focus-visible .sprite { outline: 2px solid var(--flame); outline-offset: 2px; border-radius: 6px }
   .caption { margin: 0; padding: 6px 4px; min-height: clamp(44px, 6.1svh, 58px);
     grid-template-columns: 2.3em 1fr auto; align-items: center; text-align: left; justify-items: start;
     font-size: clamp(15px, 4.4vw, 18px); gap: 3px; }
   .caption b { font-size: 1.15em; margin: 0 }
-  .detail { font-size: .92em; color: #344879 }
+  .detail { font-size: .92em; color: var(--mist) }
   .action { min-width: min(92%, 420px); min-height: 56px; padding-inline: .95em; font-size: 21px }
   .results { gap: 2px }
   .results .action { font-size: clamp(17px, 5vw, 21px) }

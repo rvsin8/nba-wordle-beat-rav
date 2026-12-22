@@ -16,10 +16,7 @@ const sprites = import.meta.glob<string>('../../assets/lineup/*.webp', { eager: 
 function artwork(position: string, player: Player | null, locked: boolean) {
   const state = locked ? '-locked' : player ? '-picked' : '';
   const filename = locked && player?.id === 'devin-booker' ? 'booker' : position.toLowerCase() + state;
-  return {
-    src: sprites[`../../assets/lineup/${filename}.webp`],
-    needsShadow: filename === 'sg' || filename.includes('-'),
-  };
+  return sprites[`../../assets/lineup/${filename}.webp`];
 }
 
 export function GameGrid({ currentAttempt, attempts, hiddenTeam, onTileClick, isRevealing, done }: Props) {
@@ -32,13 +29,13 @@ export function GameGrid({ currentAttempt, attempts, hiddenTeam, onTileClick, is
       const hint = last ? clueText(last[i],hiddenTeam[i]) : roles[i];
       const detail = solved ? 'Locked' : done ? 'Missed' : p ? `${p.year} draft` :
         `${candidates(i,attempts,hiddenTeam).length} left`;
-      return <button key={pos} type="button" className="spot"
+      return <button key={pos} type="button" className="spot" data-locked={solved || undefined}
         disabled={isRevealing || done || solved}
         aria-label={`Court ${pos}, ${p?.name || 'Choose player'}${solved ? ', locked' : ''}`}
         aria-describedby={`clue-${pos}`} onClick={() => onTileClick(i)}>
-        <span className={sprite.needsShadow ? 'sprite grounded' : 'sprite'} aria-hidden="true"
+        <span className="sprite" aria-hidden="true"
           style={{'--offset': `${20*i}%`} as CSSProperties}>
-          <img src={sprite.src} alt="" width="230" height="440" draggable="false"/>
+          <img src={sprite} alt="" width="230" height="440" draggable="false"/>
           <b>{pos}</b>
         </span>
         <span className="caption" id={`clue-${pos}`}>
