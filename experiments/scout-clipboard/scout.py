@@ -51,6 +51,21 @@ def scout(target, guess, old=None):
     return tuple((name == answer, old is not None and name != old[i])
                  for i,(name,answer) in enumerate(zip(guess,target,strict=True)))
 
+def position_notebook(roster, attempts, target):
+    """Summarize only the match-by-position feedback already shown to the player."""
+    confirmed = {p: set() for p in POSITIONS}
+    ruled_out = {p: set() for p in POSITIONS}
+    for guess in attempts:
+        for p, name, (matched, _) in zip(POSITIONS, guess, scout(target, guess), strict=True):
+            (confirmed if matched else ruled_out)[p].add(name)
+    return {
+        p: (tuple(n for n in roster[p] if n in confirmed[p]),
+            tuple(n for n in roster[p] if n not in confirmed[p] and n not in ruled_out[p]),
+            tuple(n for n in roster[p] if n in ruled_out[p]))
+        for p in POSITIONS
+    }
+
+
 def view(game, roster, target, *, notice="", draft=None):
     sheet = Template((HOME/"sheet.html").read_text(encoding="utf-8"))
     attempts = game.attempts
@@ -80,13 +95,20 @@ def view(game, roster, target, *, notice="", draft=None):
     else:
         forms=[]
         current=draft if draft is not None else tuple(n if last and n==t else "" for n,t in zip(last or ("",)*5,target))
+        notebook = position_notebook(roster, attempts, target)
         for p,label,pick in zip(POSITIONS,LABELS,current,strict=True):
+            known, untried, misses = notebook[p]
             opts=['<option value="">Choose a player</option>']
-            opts.extend(f'<option{" selected" if name==pick else ""}>{escape(name)}</option>' for name in roster[p])
-            forms.append(f'<label for="{p}"><span><b>{p}</b> {label}</span><select required id="{p}" name="{p}">{"".join(opts)}</select></label>')
+            groups=(("Confirmed match",known),("Untried players",untried),("Previously ruled out",misses))
+            for group, players in groups:
+                if players:
+                    opts.append(f'<optgroup label="{group}">')
+                    opts.extend(f'<option{" selected" if name==pick else ""}>{escape(name)}</option>' for name in players)
+                    opts.append('</optgroup>')
+            forms.append(f'<label for="{p}"><span><b>{p}</b> {label}<span class="evidence-count">{len(known)} confirmed · {len(untried)} untried · {len(misses)} ruled out</span></span><select required id="{p}" name="{p}">{"".join(opts)}</select></label>')
         progress=f"Guess {len(attempts)+1} of {ATTEMPTS}"
         panel=(f'<section id="lineup" tabindex="-1" aria-labelledby="lineup-title"><header><h2 id="lineup-title">Set your five</h2>'
-               f'<span class="label">{progress}</span></header><p>Select one player in each position. Matches carry to your next guess, but you can change them.</p>'
+               f'<span class="label">{progress}</span></header><p>Select one player in each position. Matches carry to your next guess, but you can change them. The notebook groups each roster by your previous match feedback. No pick is blocked.</p>'
                f'<form method="post" action="/guess">{token}<div class="slots">{"".join(forms)}</div><button>Submit lineup</button></form></section>')
     return sheet.substitute(lineup=panel, status=f'<p class="notice" role="alert">{escape(notice)}</p>' if notice else "",
         reports="".join(reversed(report)) or '<p class="quiet">Your first submitted lineup starts the scout report.</p>')

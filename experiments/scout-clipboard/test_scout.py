@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from urllib.request import HTTPCookieProcessor, build_opener
 from wsgiref.simple_server import WSGIRequestHandler,make_server
 
-from scout import POSITIONS, make_app, read_original, scout
+from scout import POSITIONS, make_app, read_original, scout, position_notebook
 
 class Silent(WSGIRequestHandler):
     def log_message(self,*_): pass
@@ -63,6 +63,27 @@ class GameTest(unittest.TestCase):
         restarted=self.get("/restart",urlencode({"stamp":self.ticket(page)}).encode())
         self.assertIn("Guess 1 of 5",restarted)
         self.assertNotIn("Guess 5 ·",restarted)
+    def test_notebook_uses_all_guesses_without_blocking_repeats(self):
+        initial=self.get()
+        self.assertEqual(initial.count('0 confirmed · 25 untried · 0 ruled out'),5)
+        partial=TARGET[:1]+self.wrong[1:]
+        state=self.submit(partial,initial)
+        self.assertIn('1 confirmed · 24 untried · 0 ruled out',state)
+        self.assertEqual(state.count('0 confirmed · 24 untried · 1 ruled out'),4)
+        self.assertIn('<optgroup label="Confirmed match">',state)
+        self.assertIn('<optgroup label="Previously ruled out">',state)
+        next_wrong=next(n for n in ROSTER["SG"] if n not in (self.wrong[1],TARGET[1]))
+        changed=self.wrong[:1]+(next_wrong,)+self.wrong[2:]
+        state=self.submit(changed,state)
+        self.assertIn('0 confirmed · 23 untried · 2 ruled out',state)
+        self.assertIn('1 confirmed · 23 untried · 1 ruled out',state)
+        state=self.submit(changed,state)
+        self.assertIn("Guess 4 of 5",state)
+        self.assertIn('0 confirmed · 23 untried · 2 ruled out',state)
+        known,untried,misses=position_notebook(ROSTER,[partial,changed,changed],TARGET)["SG"]
+        self.assertEqual(known,())
+        self.assertEqual(set(misses),{self.wrong[1],next_wrong})
+        self.assertIn(TARGET[1],untried)
     def test_fact_counts_and_original_fixture(self):
         self.assertEqual([len(ROSTER[p]) for p in POSITIONS],[25]*5)
         self.assertIn("De'Aaron Fox",ROSTER["PG"])
