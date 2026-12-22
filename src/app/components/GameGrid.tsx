@@ -1,162 +1,65 @@
-import { motion, useReducedMotion } from 'motion/react';
-import { Player, GameState } from '../App';
+import { Check, Plus } from 'lucide-react';
+import { POSITIONS, compare, clueText, type Lineup, type Player } from '../engine';
 
-interface GameGridProps {
+export function CourtLines() {
+  return <svg className="court-lines" viewBox="0 0 600 490" preserveAspectRatio="none" aria-hidden="true" fill="none">
+    <g stroke="currentColor" strokeWidth="2.5">
+      <path d="M18 16H582V474H18Z" />
+      <path d="M51 474V352A253 253 0 0 1 549 352V474"/>
+      <path d="M211 474V263H389V474" fill="#bd3816" fillOpacity=".42"/>
+      <path d="M233 474V263H367V474"/>
+      <path d="M233 263A67 67 0 0 1 367 263"/>
+      <path d="M367 263A67 67 0 0 1 233 263" strokeDasharray="11 9"/>
+      <path d="M233 16A67 67 0 0 0 367 16M252 433V420A48 48 0 0 1 348 420V433"/>
+      <path d="M269 437h62M300 437v-7" strokeWidth="5"/>
+      <circle cx="300" cy="420" r="10" strokeWidth="4"/>
+      <path d="M199 304h12m-12 30h12m-12 30h12m-12 30h12m178-90h12m-12 30h12m-12 30h12m-12 30h12"/>
+    </g>
+  </svg>;
+}
+
+interface Props {
+  currentAttempt: Lineup;
   attempts: Player[][];
-  currentAttempt: (Player | null)[];
-  activeRow: number;
   hiddenTeam: Player[];
-  onTileClick: (position: number) => void;
-  gameState: GameState;
-  isRevealing?: boolean;
+  onTileClick: (i: number) => void;
+  isRevealing: boolean;
+  done: boolean;
+}
+const shortName = (p:Player) => {
+  const surname = p.name.replace(/ Jr\.$/,'').split(' ').at(-1)!;
+  return surname.length > 12 ? p.name.split(' ')[0] : surname;
+};
+
+export function GameGrid({ currentAttempt, attempts, hiddenTeam, onTileClick, isRevealing, done }: Props) {
+  const last = attempts.at(-1);
+  return <div className="court" role="group" aria-label="Starting five on court">
+    <CourtLines/>
+    {POSITIONS.map((pos,i) => {
+      const p = currentAttempt[i];
+      const solved = last && compare(last[i],hiddenTeam[i]) === 'correct';
+      const name = p ? shortName(p) : pos;
+      return <button key={pos} type="button" disabled={isRevealing || done || !!solved}
+        className={`spot ${pos} ${p ? 'filled' : ''} ${solved ? 'solved' : ''}`}
+        aria-label={`Court ${pos}, ${p?.name || 'Choose player'}${solved ? ', locked' : ''}`}
+        onClick={() => onTileClick(i)}>
+        <span className="disc">{solved ? <Check strokeWidth={3}/> : p ? pos : <Plus strokeWidth={2.7}/>}</span>
+        <span className="tag">{name}</span>
+      </button>;
+    })}
+  </div>;
 }
 
-const POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
-
-export function GameGrid({
-  attempts,
-  currentAttempt,
-  activeRow,
-  hiddenTeam,
-  onTileClick,
-  gameState,
-  isRevealing = false,
-}: GameGridProps) {
-  const rows = Array.from({ length: 5 }, (_, rowIndex) => {
-    if (rowIndex < attempts.length) {
-      return attempts[rowIndex];
-    } else if (rowIndex === activeRow) {
-      return currentAttempt;
-    } else {
-      return [null, null, null, null, null];
-    }
-  });
-
-  return (
-    <div className="flex flex-col gap-3">
-      {/* Position Labels */}
-      <div className="grid grid-cols-5 gap-2 md:gap-3 mb-1 md:mb-2">
-        {POSITIONS.map((pos) => (
-          <div
-            key={pos}
-            className="w-12 min-[360px]:w-14 h-7 sm:w-16 sm:h-8 md:w-20 md:h-10 flex items-center justify-center text-gray-500 text-xs md:text-sm font-bold tracking-wider"
-          >
-            {pos}
-          </div>
-        ))}
-      </div>
-
-      {/* Rows */}
-      {rows.map((row, rowIndex) => (
-        <div key={rowIndex} className="grid grid-cols-5 gap-2 md:gap-3">
-          {row.map((player, colIndex) => {
-            const isSubmitted = rowIndex < attempts.length;
-            const isCorrect = isSubmitted && player?.name === hiddenTeam[colIndex].name;
-            const isActive = rowIndex === activeRow && gameState === 'playing' && !isRevealing && !isSubmitted;
-
-            return (
-              <Tile
-                key={`${rowIndex}-${colIndex}`}
-                player={player}
-                isCorrect={isCorrect}
-                isSubmitted={isSubmitted}
-                isActive={isActive}
-                onClick={() => isActive && onTileClick(colIndex)}
-                delay={colIndex * 0.1}
-                isWinning={gameState === 'won' && isSubmitted && isCorrect}
-                label={`Attempt ${rowIndex + 1}, ${POSITIONS[colIndex]}: ${player?.name || 'Choose player'}${isSubmitted ? (isCorrect ? ', correct' : ', incorrect') : ''}`}
-              />
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-interface TileProps {
-  player: Player | null;
-  isCorrect: boolean;
-  isSubmitted: boolean;
-  isActive: boolean;
-  onClick: () => void;
-  delay: number;
-  isWinning: boolean;
-  label: string;
-}
-
-function Tile({ player, isCorrect, isSubmitted, isActive, onClick, delay, isWinning, label }: TileProps) {
-  const reducedMotion = useReducedMotion();
-  return (
-    <motion.button
-      type="button"
-      disabled={!isActive}
-      aria-label={label}
-      initial={isSubmitted && !reducedMotion ? { rotateY: 0 } : false}
-      animate={
-        isSubmitted && !reducedMotion
-          ? {
-              rotateY: [0, 90, 0],
-              transition: {
-                duration: 0.6,
-                delay,
-                times: [0, 0.5, 1],
-              },
-            }
-          : {}
-      }
-      className={`
-        w-12 min-[360px]:w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-lg md:rounded-xl flex items-center justify-center
-        font-bold text-xs sm:text-sm md:text-base tracking-tight enabled:cursor-pointer disabled:cursor-default
-        transition-all duration-300 relative overflow-hidden
-        ${
-          isSubmitted
-            ? isCorrect
-              ? 'bg-gradient-to-br from-emerald-700 to-emerald-800 text-white border-2 border-emerald-500 shadow-lg shadow-emerald-900/30'
-              : 'bg-gradient-to-br from-red-900 to-red-950 text-white border-2 border-red-800 shadow-lg shadow-red-950/40'
-            : isActive
-            ? player
-              ? 'bg-gradient-to-br from-[#1a1a1a] to-[#121212] text-white border-2 border-gray-700 hover:border-gray-500 shadow-md shadow-black/40'
-              : 'bg-gradient-to-br from-[#141414] to-[#0a0a0a] text-gray-700 border-2 border-gray-800 hover:border-gray-700 shadow-inner'
-            : 'bg-gradient-to-br from-[#0f0f0f] to-[#050505] text-gray-800 border-2 border-gray-900 shadow-inner'
-        }
-      `}
-      whileHover={isActive && !reducedMotion ? { scale: 1.05, y: -2 } : {}}
-      whileTap={isActive && !reducedMotion ? { scale: 0.98 } : {}}
-      onClick={onClick}
-    >
-      {/* Championship glow for winning tiles */}
-      {isWinning && !reducedMotion && (
-        <motion.div
-          className="absolute inset-0 bg-gradient-to-r from-yellow-400/20 via-yellow-300/30 to-yellow-400/20"
-          animate={{
-            opacity: [0.3, 0.7, 0.3],
-          }}
-          transition={{
-            duration: 2,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-        />
-      )}
-
-      <span className="relative z-10 min-w-0 break-words px-1 text-center leading-tight">{player?.name || ''}</span>
-      {isSubmitted && <span aria-hidden="true" className="absolute right-1 top-0 text-[10px]">{isCorrect ? '✓' : '×'}</span>}
-
-      {/* Subtle shimmer effect on active tiles */}
-      {isActive && player && !reducedMotion && (
-        <motion.div
-          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent"
-          animate={{
-            x: ['-100%', '100%'],
-          }}
-          transition={{
-            duration: 2.5,
-            repeat: Infinity,
-            ease: 'linear',
-          }}
-        />
-      )}
-    </motion.button>
-  );
+export function History({ attempts, target }: { attempts: Player[][]; target: Player[] }) {
+  if (!attempts.length) return null;
+  return <section className="history" aria-label="Guess history">
+    <h2>Guess history</h2>
+    {attempts.map((row,j) => <details key={j}>
+      <summary>Guess {j + 1}<span>{row.filter((p,i) => compare(p,target[i]) === 'correct').length} / 5 correct</span></summary>
+      {row.map((p,i) => <div key={p.position} className="history-pick">
+        <b>{p.position}</b><span>{p.name} ({p.year})</span>
+        <strong className={compare(p,target[i])}>{clueText(p,target[i])}</strong>
+      </div>)}
+    </details>)}
+  </section>;
 }

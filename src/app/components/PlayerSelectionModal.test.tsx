@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { PlayerSelectionModal } from './PlayerSelectionModal';
-const players = [{ name: 'Stephen Curry', position: 'PG' as const }, { name: 'Magic Johnson', position: 'PG' as const }, { name: 'Michael Jordan', position: 'SG' as const }];
+import { ROSTER } from '../engine';
+const players = ROSTER.filter(p => ['Stephen Curry','Magic Johnson','Michael Jordan'].includes(p.name));
 function Harness() {
   const [open, setOpen] = useState(false);
   return <><button onClick={() => setOpen(true)}>Pick point guard</button>{open && <PlayerSelectionModal position="PG" availablePlayers={players} onSelect={() => setOpen(false)} onClose={() => setOpen(false)} />}</>;
@@ -18,16 +19,16 @@ describe('player picker dialog', () => {
     await user.tab({ shift: true });
     expect(screen.getByRole('button', { name: 'Close player selection' })).toHaveFocus();
     await user.tab({ shift: true });
-    expect(screen.getByRole('button', { name: 'Magic Johnson' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /Magic Johnson/ })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(opener).toHaveFocus();
   });
   it('filters by position and announces no matches', async () => {
     render(<PlayerSelectionModal position="PG" availablePlayers={players} onSelect={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Michael Jordan' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Michael Jordan/ })).not.toBeInTheDocument();
     await userEvent.type(screen.getByRole('searchbox'), 'not a player');
     expect(screen.getByText('No players found')).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent('0 PLAYERS AVAILABLE');
+    expect(screen.getByRole('status')).toHaveTextContent('0 players available');
   });
 });
