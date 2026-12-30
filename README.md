@@ -12,7 +12,7 @@ Draft years and data exceptions are in [DRAFT-SOURCES.md](DRAFT-SOURCES.md). The
 
 ### Run the React game
 
-Use Node.js 22 or 24 and npm. From the project root, run `npm ci` and `npm run dev`. Run `npm test` for the Vitest suite and `npm run build` for the static production build in `dist/`.
+Use Node.js 22 or 24 and npm. From the project root, run `npm ci` and `npm run dev`. Run `npm run typecheck` for strict TypeScript and unused-source checks, `npm test` for the Vitest suite, and `npm run build` for the static production build in `dist/`.
 
 ### Design notes
 
