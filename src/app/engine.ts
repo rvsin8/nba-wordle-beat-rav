@@ -78,8 +78,10 @@ export function readRound(key: string, target: Player[], seed?: number): Round {
     const raw = JSON.parse(localStorage.getItem(key) || 'null');
     if (!raw || raw.seed !== seed || !Array.isArray(raw.rows) || raw.rows.length > LIMIT) return fresh();
     const history: Player[][] = [];
-    const decode = (ids: (string | null)[]) => POSITIONS.map((_,i) =>
-      pools[i].find(p => p.id === ids?.[i]) || null);
+    const decode = (ids: unknown) => {
+      if (!Array.isArray(ids) || ids.length !== POSITIONS.length) return empty();
+      return POSITIONS.map((_,i) => pools[i].find(p => p.id === ids[i]) || null);
+    };
     for (const ids of raw.rows) {
       const row = decode(ids);
       if (victory(history.at(-1),target) || !isLegal(row,history,target)) return fresh();
@@ -100,5 +102,6 @@ export function saveRound(key: string, round: Round, seed?: number) {
   const ids = (row: Lineup) => row.map(p => p?.id || null);
   try {
     localStorage.setItem(key,JSON.stringify({ seed, rows:round.history.map(ids), picks:ids(round.picks) }));
-  } catch { /* Private browsing can disable storage. The in-memory game still works. */ }
+    return true;
+  } catch { return false; }
 }

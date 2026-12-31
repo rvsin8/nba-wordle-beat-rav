@@ -14,9 +14,13 @@ Draft years and data exceptions are in [DRAFT-SOURCES.md](DRAFT-SOURCES.md). The
 
 Use Node.js 22 or 24 and npm. From the project root, run `npm ci` and `npm run dev`. Run `npm run typecheck` for strict TypeScript and unused-source checks, `npm test` for the Vitest suite, and `npm run build` for the static production build in `dist/`.
 
+### Browser checks
+
+After a build, install Python Playwright with `python -m pip install playwright==1.56.0` and `python -m playwright install chromium webkit`. Run `python tests/browser_smoke.py chromium` and `python tests/browser_smoke.py webkit`. Each check serves the production files locally, plays at 390 and 1280 pixels, restores a pick across reload, follows a draft clue and enters a new practice game. These are emulated viewports.
+
 ### Design notes
 
-The game saves picks and guesses per challenge in browser storage. Private browsing and file previews may restrict storage. Copying a result shares the score progression without the answers. Answers are computed in the browser, so this is a casual puzzle. Competitive standings would require server-side scoring.
+The game saves picks and guesses per challenge in browser storage. If a write fails, a notice explains that progress stays in the current tab. Switch freely between modes. Reloading can lose unsaved changes. The practice seed and picks now save together. Copying a result shares the score progression without the answers. Answers are computed in the browser, so this is a casual puzzle. Competitive standings would require server-side scoring.
 
 ### Other versions
 
