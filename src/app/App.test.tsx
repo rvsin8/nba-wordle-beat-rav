@@ -100,3 +100,42 @@ describe('playable lineup', () => {
     expect(screen.getByText('Guess 2 of 5')).toBeVisible();
   });
 });
+
+describe('progress with restricted browser storage', () => {
+  beforeEach(() => localStorage.clear());
+  it('keeps distinct rounds on write failure and saves them when storage recovers', () => {
+    const blocked = vi.spyOn(Storage.prototype,'setItem').mockImplementation(() => {
+      throw new DOMException('Read only','QuotaExceededError');
+    });
+    const view = startClassic();
+    try {
+      expect(screen.getByText(/Progress stays in this tab/)).toBeVisible();
+      correct.forEach((p,i) => pick(p.position,i === 1 ? 'Kobe Bryant' : p.name));
+      fireEvent.click(btn('Submit lineup'));
+      fireEvent.click(btn('Practice'));
+      expect(screen.getByText('Guess 1 of 5')).toBeVisible();
+      pick('PG','Magic Johnson');
+      fireEvent.click(btn('Rav’s five'));
+      expect(screen.getByText('Guess 2 of 5')).toBeVisible();
+      expect(btn(/^Court PG, Stephen Curry/)).toBeDisabled();
+      fireEvent.click(btn('Practice'));
+      expect(btn(/^Court PG, Magic Johnson/)).toBeVisible();
+    } finally { blocked.mockRestore(); }
+    fireEvent.click(btn('Rav’s five'));
+    expect(screen.queryByText(/Progress stays in this tab/)).toBeNull();
+    view.unmount();
+    startClassic();
+    expect(screen.getByText('Guess 2 of 5')).toBeVisible();
+  },12000);
+
+  it('restores the practice seed from the same record as the picks', () => {
+    localStorage.setItem('beat-rav:seed','123');
+    localStorage.setItem('beat-rav:v1:practice', JSON.stringify({
+      seed:0,rows:[],picks:['curry',null,null,null,null],
+    }));
+    render(<App/>);
+    fireEvent.click(btn('Practice'));
+    expect(btn(/^Court PG, Stephen Curry/)).toBeVisible();
+    expect(JSON.parse(localStorage.getItem('beat-rav:v1:practice')!).seed).toBe(0);
+  });
+});

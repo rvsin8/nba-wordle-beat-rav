@@ -87,6 +87,14 @@ h1 em { color: var(--red); font-style: normal }
   font-weight: 650;
   text-wrap: balance;
 }
+.storage-note {
+  margin: 12px auto;
+  color: var(--gold);
+  max-width: 36ch;
+  padding-inline: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
 .progress { justify-content: center; gap: .92em }
 .progress [aria-hidden] { color: var(--steel); font-weight: 900 }
 .progress span:last-child { color: var(--mist) }

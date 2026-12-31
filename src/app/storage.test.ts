@@ -26,3 +26,12 @@ describe('daily progress', () => {
     expect(readRound('test',answer)).toEqual(fresh());
   });
 });
+
+it('rejects rows with an extra player or a non-array container', () => {
+  const answer = classicTeam();
+  const ids = answer.map(p => p.id);
+  for (const row of [[...ids,'curry'],{...ids}]) {
+    localStorage.setItem('bad',JSON.stringify({rows:[row],picks:ids}));
+    expect(readRound('bad',answer)).toEqual(fresh());
+  }
+});

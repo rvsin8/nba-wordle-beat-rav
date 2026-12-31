@@ -3,7 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, Check, CircleHelp, X } from 'lucide-react';
 import {
   candidates, classicTeam, compare, dailyTeam, easternDay, isLegal, LIMIT,
-  POSITIONS, practiceTeam, readRound, saveRound, victory, type Mode, type Player,
+  POSITIONS, practiceTeam, readRound, saveRound, victory, type Mode, type Player, type Round,
 } from './engine';
 import { keepCorrectPlayers } from './utils/lineup';
 import { GameGrid, History } from './components/GameGrid';
@@ -11,10 +11,13 @@ import { PlayerSelectionModal } from './components/PlayerSelectionModal';
 import { ResultBanner } from './components/ResultBanner';
 import brand from '../assets/lineup/brand.webp';
 
+type Session = Map<Mode, { id: string; round: Round }>;
 const names = {daily:'Daily', classic:'Rav’s five', practice:'Practice'};
 const newSeed = () => Math.floor(Math.random() * 4294967296);
 function practiceSeed() {
   try {
+    const saved = JSON.parse(localStorage.getItem('beat-rav:v1:practice') || 'null');
+    if (Number.isInteger(saved?.seed) && saved.seed >= 0 && saved.seed <= 0xffffffff) return saved.seed;
     const old = localStorage.getItem('beat-rav:seed');
     if (old && /^\d{1,10}$/.test(old)) return Number(old);
   } catch {}
@@ -59,6 +62,8 @@ export function Header({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => v
 }
 
 export default function App() {
+  // One unsaved round per mode, released when this app unmounts.
+  const [session] = useState<Session>(() => new Map());
   const [mode,setMode] = useState<Mode>('daily');
   const [day,setDay] = useState(() => easternDay());
   const [seed,setSeed] = useState(practiceSeed);
@@ -69,24 +74,27 @@ export default function App() {
     setSeed(next === seed ? (seed + 1) >>> 0 : next);
     setMode('practice');
   };
-  useEffect(() => {
-    try { localStorage.setItem('beat-rav:seed',String(seed)); } catch {}
-  }, [seed]);
   return <>
     <Header mode={mode} onMode={next => {
       if (next === 'daily') setDay(easternDay());
       setMode(next);
     }}/>
-    <Game key={gameKey} storageKey={key} mode={mode} day={day} seed={seed} onNext={startPractice}/>
+    <Game key={gameKey} session={session} storageKey={key} mode={mode} day={day} seed={seed} onNext={startPractice}/>
   </>;
 }
 
-export function Game({ mode, day, seed, storageKey, onNext }: {
-  mode: Mode; day: string; seed: number; storageKey: string; onNext: () => void;
+export function Game({ mode, day, seed, storageKey, onNext, session }: {
+  mode: Mode; day: string; seed: number; storageKey: string; onNext: () => void; session?: Session;
 }) {
   const [target] = useState(() => mode === 'classic' ? classicTeam() :
     mode === 'daily' ? dailyTeam(day) : practiceTeam(seed));
-  const [round,setRound] = useState(() => readRound(storageKey,target,mode === 'practice' ? seed : undefined));
+  const id = mode === 'practice' ? storageKey + ':' + seed : storageKey;
+  const [round,setRound] = useState(() => {
+    const pending = session?.get(mode);
+    return pending?.id === id ? pending.round :
+      readRound(storageKey,target,mode === 'practice' ? seed : undefined);
+  });
+  const [temporary,setTemporary] = useState(false);
   const {history,picks} = round;
   const [selecting,setSelecting] = useState<number | null>(null);
   const [revealing,setRevealing] = useState(false);
@@ -101,7 +109,12 @@ export function Game({ mode, day, seed, storageKey, onNext }: {
   const label = mode === 'daily' ? 'Daily · ' + day : names[mode];
 
   useEffect(() => () => { if (timer.current !== null) clearTimeout(timer.current); }, []);
-  useEffect(() => { saveRound(storageKey,round,mode === 'practice' ? seed : undefined); }, [storageKey,round,mode,seed]);
+  useEffect(() => {
+    const saved = saveRound(storageKey,round,mode === 'practice' ? seed : undefined);
+    if (saved) session?.delete(mode);
+    else session?.set(mode,{id,round});
+    setTemporary(!saved);
+  }, [storageKey,round,mode,seed,id,session]);
 
   function choose(i:number) {
     if (!done && !locked(i) && timer.current === null) setSelecting(i);
@@ -151,6 +164,9 @@ export function Game({ mode, day, seed, storageKey, onNext }: {
         {revealing ? 'Checking…' : count === POSITIONS.length ? 'Submit lineup' : 'Pick a player'}
         <ArrowRight aria-hidden="true"/>
       </button>}
+    {temporary && <p className="storage-note" role="status">
+      Progress stays in this tab. Reloading may lose your picks.
+    </p>}
     <History attempts={history} target={target}/>
     {selecting !== null && <PlayerSelectionModal position={POSITIONS[selecting]}
       availablePlayers={candidates(selecting,history,target)} picks={picks} onSelect={pick}
